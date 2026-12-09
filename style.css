@@ -1,1 +1,26 @@
 *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#173653;font:16px system-ui,sans-serif}header{background:white;border-bottom:4px solid #e9a23b;display:flex;align-items:center;gap:24px;padding:20px max(20px,calc((100% - 1100px)/2))}header img{width:240px;max-width:45%;height:auto}h1,h2,h3,p{margin:0 0 12px}main{max-width:1100px;margin:auto;padding:20px}section,.unit{background:white;border:1px solid #dbe4ec;border-radius:12px;padding:20px;margin-bottom:16px}#login{max-width:440px;margin:35px auto}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}#login form{display:grid}label{display:grid;gap:6px;font-size:14px}input,select,button{font:inherit;padding:10px;border-radius:7px;border:1px solid #bccbd7;max-width:100%}button{background:#173e64;color:white;cursor:pointer;border:0}button:disabled{opacity:.5}.toolbar,.cards,.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:15px}.cards>div{flex:1;min-width:130px;background:#eaf1f8;padding:15px;border-radius:8px}.cards strong{display:block;font-size:28px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #ddd}pre{white-space:pre-wrap}#msg{color:#9b341c} [hidden]{display:none!important}@media(max-width:600px){header{gap:12px}header h1{font-size:24px}header p{font-size:12px}main{padding:10px}section,.unit{padding:12px}}
+
+
+/* SIGÁS 1.1 — indicadores e movimentações */
+.unit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.unit-head h3{margin:0}.unit-zone{font-size:12px;color:#31536d;background:#eaf1f8;padding:5px 10px;border-radius:20px;font-weight:600}
+.unit-stock{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:18px}
+.estoque-item{background:#f1f5f9;border:1px solid #dce5ed;border-radius:9px;padding:11px;color:#173653;min-width:0}
+.estoque-item .estoque-label{font-size:13px;display:block;line-height:1.4;overflow-wrap:anywhere}
+.estoque-item strong{display:block;font-size:25px;margin-top:5px;font-variant-numeric:tabular-nums}
+.estoque-secos.tem-saldo,.estoque-secos_sme.tem-saldo{background:#fff1ed;color:#a02f27;border-color:#f2c9c3}
+.estoque-cheios.tem-saldo,.estoque-cheios_sme.tem-saldo{background:#eaf7ef;color:#17643c;border-color:#bee5cc}
+.estoque-transito.tem-saldo{background:#f3eefb;color:#633d9b;border-color:#ded1ef}
+.estoque-pedidos.tem-saldo,.estoque-entrega.tem-saldo{background:#fff5dd;color:#89520c;border-color:#efd8a0}
+.cards>.estoque-item{min-width:130px}
+.mov-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #e1e8ef;padding-top:14px;margin-bottom:12px}
+.mov-toolbar h4{font-size:16px;margin:0 0 8px}.mov-qty{font-weight:600}.mov-qty input{width:100px}
+.actions.action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start;gap:14px;margin-bottom:0}
+.action-item{min-width:0;display:grid;gap:5px}.action-button{width:100%;text-align:left;font-weight:600;min-height:44px;line-height:1.35}
+.action-button:not(:disabled):hover{background:#24527d}.action-button.action-cancel:not(:disabled){background:#934132}.action-button.action-cancel:not(:disabled):hover{background:#773327}
+button:disabled,.action-button:disabled{background:#e8edf2;color:#566677;opacity:1;cursor:not-allowed;border:1px solid #d2dbe4}
+button:focus-visible,input:focus-visible{outline:3px solid #e9a23b;outline-offset:2px}
+.action-note{font-size:12px;line-height:1.4;color:#526579;min-height:2.8em}
+.pedido-aviso{font-size:13px;color:#526579;margin:8px 0 14px}
+#cadastro{margin-bottom:20px}
+@media(max-width:600px){.unit-stock{grid-template-columns:repeat(2,minmax(0,1fr))}.actions.action-grid{grid-template-columns:1fr}.action-note{min-height:0}.mov-toolbar{align-items:center}}
