@@ -1,4 +1,5 @@
-import {makeHistoryXlsx} from './history-xlsx.js?v=27';
+import {makeHistoryXlsx} from './history-xlsx.js?v=28';
+import {reportOps,aggregateReports,pieChart,barsChart,monthlyChart} from './reports.js?v=28';
 const $=id=>document.getElementById(id);
 let pedidoAtivo=null;
 let db=null, perfil=null, unidades=[], hist=[], pedidos=[], profiles=[], page='geral', busy=false, ready=false;
@@ -42,7 +43,7 @@ function limite(u,k){switch(k){case 'consumo':return u.cheios;case 'recolher':re
 function indicator(k,label,value){let d=el('div','','estoque-item estoque-'+k), l=el('span','','estoque-label');l.append(iconNode(icones[k]||'boxes'),document.createTextNode(label));d.append(l,el('strong',value));return d}
 function empty(t){return el('p',t,'empty')}
 function row(a,b,detail){const d=el('div','','rowline'), x=el('div');x.append(el('strong',a));if(detail)x.append(el('div',detail,'muted'));d.append(x,el('strong',b));return d}
-function showPage(id){if(!canOpenPage(id))return;page=id;document.querySelectorAll('.page').forEach(n=>n.hidden=n.id!=='page-'+id);document.querySelectorAll('.nav-link').forEach(n=>{n.classList.toggle('active',n.dataset.page===id);if(n.dataset.page===id)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});$('titulo').textContent=nav.flatMap(g=>g[1]).find(x=>x[0]===id)?.[1]||'Visão geral';if(matchMedia('(max-width:680px)').matches)collapse(true);if(id==='rotas')renderRoutes();if(id==='historico')renderHistory();window.scrollTo(0,0)}
+function showPage(id){if(!canOpenPage(id))return;page=id;document.querySelectorAll('.page').forEach(n=>n.hidden=n.id!=='page-'+id);document.querySelectorAll('.nav-link').forEach(n=>{n.classList.toggle('active',n.dataset.page===id);if(n.dataset.page===id)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});$('titulo').textContent=nav.flatMap(g=>g[1]).find(x=>x[0]===id)?.[1]||'Visão geral';if(matchMedia('(max-width:680px)').matches)collapse(true);if(id==='rotas')renderRoutes();if(id==='historico')renderHistory();if(id==='relatorios')renderReports();window.scrollTo(0,0)}
 function collapse(v){$('app').classList.toggle('collapsed',v);$('menuToggle').setAttribute('aria-expanded',String(!v));$('overlay').hidden=v}
 function buildNav(){const out=[];for(const [group,items] of nav){const available=items.filter(([id])=>canOpenPage(id));if(!available.length)continue;out.push(el('div',!perfil.admin&&group==='ADMINISTRAÇÃO'?'CONTA E HISTÓRICO':group,'nav-group'));for(const [id,title,icon] of available){const b=el('button','','nav-link');b.type='button';b.dataset.page=id;b.append(iconNode(icon,'nav-icon'),el('span',title));b.onclick=()=>showPage(id);out.push(b)}}$('nav').replaceChildren(...out)}
 async function fetchAll(table,ascending=true){const result=[];for(let i=0;;i+=500){const rows=check(await db.from(table).select('*').order(table==='unidades'?'nome':'id',{ascending}).range(i,i+499));result.push(...rows);if(rows.length<500)return result}}
@@ -95,7 +96,30 @@ function showSelectedOrder(p){pedidoAtivo=p?.id??null;$('pedidoSelecionado').hid
 function renderPedidos(){const items=unidades.filter(u=>demanda(u)>0).map(u=>({nome:u.nome,zona:u.zona,quantidade:demanda(u)})), dayOK=[1,3,5].includes(dow(dateKey()));$('pedido').disabled=!dayOK||!items.length;$('pedidoAviso').textContent=`${sum(items,'quantidade')} botijões elegíveis. ${dayOK?'Dia de reposição.':'Próxima reposição: '+fullDate(nextRoute(dateKey()))+'.'}`;$('previewPedido').replaceChildren(...(items.length?items.map(i=>row(i.nome,i.quantidade,zoneName(i.zona))):[empty('Nenhuma demanda nova.')]));$('pedidos').replaceChildren(...(pedidos.length?pedidos.map(p=>{const b=el('button',`Nº ${p.id} • ${fmt(p.data)} • ${sum(p.itens,'quantidade')} un.`,'secondary');b.prepend(iconNode('clipboard'));b.dataset.orderId=String(p.id);b.onclick=()=>showSelectedOrder(p);return b}):[empty('Nenhum pedido registrado.')]));showSelectedOrder(pedidos.find(p=>String(p.id)===String(pedidoAtivo))||null);}
 function filteredHistory(){const s=norm($('histSearch').value.trim()),from=$('from').value,to=$('to').value;return hist.filter(h=>norm(nome(h.unidade)).includes(s)&&(!from||dateKey(h.data)>=from)&&(!to||dateKey(h.data)<=to))}
 function renderHistory(){const rows=filteredHistory().map(h=>{const tr=el('tr');for(const v of [fmt(h.data),nome(h.unidade),labels[h.acao]||h.acao,h.quantidade,historyAuthor(h)])tr.append(el('td',v));return tr});$('historico').replaceChildren(...rows);$('xlsx').disabled=$('pdfHistory').disabled=!rows.length;if(!rows.length){const tr=el('tr'),td=el('td','Nenhuma movimentação encontrada.');td.colSpan=5;tr.append(td);$('historico').append(tr)}}
-function render(){renderOverview();renderStock();renderHistory();if(perfil.admin){renderRoutes();renderPedidos();$('registry').replaceChildren(...(unidades.length?unidades.map(u=>row(u.nome,`${u.secos} secos / ${u.cheios} cheios`,zoneName(u.zona))):[empty('Nenhuma unidade cadastrada.')]));$('profiles').replaceChildren(...profiles.map(p=>row(p.admin?'Administrador':nome(p.unidade),p.admin?'Admin':'Escola',p.id)));$('reportTotals').replaceChildren(row('Consumo registrado — todo o histórico',sum(hist.filter(h=>h.acao==='consumo'),'quantidade')),row('Trocas pelo fornecedor — todo o histórico',sum(hist.filter(h=>h.acao==='troca'),'quantidade')),row('Recebimentos confirmados — todo o histórico',sum(hist.filter(h=>h.acao==='confirmar'),'quantidade')))}}
+function render(){renderOverview();renderStock();renderHistory();if(perfil.admin){renderRoutes();renderPedidos();$('registry').replaceChildren(...(unidades.length?unidades.map(u=>row(u.nome,`${u.secos} secos / ${u.cheios} cheios`,zoneName(u.zona))):[empty('Nenhuma unidade cadastrada.')]));$('profiles').replaceChildren(...profiles.map(p=>row(p.admin?'Administrador':nome(p.unidade),p.admin?'Admin':'Escola',p.id)));renderReports()}}
+function reportScope(){
+ const from=$('reportFrom').value,to=$('reportTo').value,zone=$('reportZone').value,unit=$('reportUnit').value,op=$('reportOp').value;
+ const valid=!(from&&to&&from>to),lookup=new Map(unidades.map(u=>[u.id,u]));
+ const rows=valid?hist.filter(h=>(!from||dateKey(h.data)>=from)&&(!to||dateKey(h.data)<=to)&&(!zone||lookup.get(h.unidade)?.zona===zone)&&(!unit||h.unidade===unit)&&(!op||h.acao===op)):[];
+ return {valid,data:aggregateReports(rows,unidades,dateKey),period:(from?fullDate(from):'Início do histórico')+' a '+(to?fullDate(to):'Último registro'),filter:[zone?zoneName(zone):'Todas as localizações',unit?nome(unit):'Todas as unidades',op?reportOps.find(o=>o[0]===op)?.[1]:'Todas as operações'].join(' • ')};
+}
+function renderReports(){
+ if(!perfil?.admin)return;
+ const select=$('reportUnit'),prev=select.value,z=$('reportZone').value;
+ const option=(v,t)=>{const n=el('option',t);n.value=v;return n};
+ select.replaceChildren(option('','Todas as unidades'),...unidades.filter(u=>!z||u.zona===z).map(u=>option(u.id,u.nome)));if([...select.options].some(o=>o.value===prev))select.value=prev;
+ const s=reportScope(),d=s.data,qty=k=>d.ops.find(o=>o.key===k)?.q||0;
+ $('reportScope').textContent=s.valid?`${s.period} • ${s.filter}`:'A data inicial não pode ser posterior à data final.';
+ $('reportStats').replaceChildren(...[['cheios','Botijões consumidos',qty('consumo')],['pedidos','Botijões solicitados',qty('pedido')],['cheios_sme','Trocados pelo fornecedor',qty('troca')],['entrega','Recebimentos confirmados',qty('confirmar')]].map(x=>indicator(...x)));
+ $('reportPie').replaceChildren(pieChart(d));$('reportBars').replaceChildren(barsChart(d.ops.filter(o=>o.n).sort((a,b)=>b.q-a.q)));
+ $('reportSchools').replaceChildren(barsChart(d.schools));$('reportMonths').replaceChildren(monthlyChart(d.months));
+ const mode=$('reportMode').value;$('reportPiePanel').hidden=mode==='bars';$('reportBarPanel').hidden=mode==='pie';$('reportPdf').disabled=!s.valid||!d.total;
+}
+for(const [k,label] of reportOps){const o=el('option',label);o.value=k;$('reportOp').append(o)}
+for(const id of ['reportFrom','reportTo','reportZone','reportUnit','reportOp','reportMode'])$(id).onchange=renderReports;
+$('reportClear').onclick=()=>{for(const id of ['reportFrom','reportTo','reportZone','reportUnit','reportOp'])$(id).value='';$('reportMode').value='both';renderReports()};
+$('reportPdf').onclick=run(async()=>{if(!perfil?.admin)return;const s=reportScope();if(!s.valid||!s.data.total)throw Error('Nenhuma movimentação válida para exportar.');const blob=await makeManagerPdf(s);downloadHistory(blob,'relatorio-gerencial-sigas-'+dateKey()+'.pdf');msg('Relatório gerencial gerado.',true)});
+
 async function copy(t){if(!t)throw Error('Nenhum texto para copiar.');await navigator.clipboard.writeText(t);msg('Texto copiado.',true)}
 $('menuToggle').onclick=()=>collapse(!$('app').classList.contains('collapsed'));$('overlay').onclick=()=>collapse(true);if(matchMedia('(max-width:680px)').matches)collapse(true);
 $('search').oninput=$('zoneFilter').onchange=renderStock;$('histSearch').oninput=$('from').onchange=$('to').onchange=renderHistory;$('routeFilter').onchange=renderRoutes;$('prevWeek').onclick=()=>{week=addDate(week,-7);selected=week;renderRoutes()};$('nextWeek').onclick=()=>{week=addDate(week,7);selected=week;renderRoutes()};$('todayWeek').onclick=()=>{week=monday(dateKey());selected=week;renderRoutes()};$('reportHistory').onclick=()=>showPage('historico');
@@ -145,7 +169,7 @@ const svgPaths={
  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>'
 };
 function iconNode(name,extra=''){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'ui-icon '+extra}))svg.setAttribute(k,v);svg.innerHTML=svgPaths[name]||svgPaths.boxes;return svg}
-for(const [id,ico] of Object.entries({menuToggle:'menu',sair:'exit',refresh:'refresh',pedido:'plus',pdfPedido:'pdf',copyRoute:'copy',printRoute:'pdf',xlsx:'chart',pdfHistory:'pdf',todayWeek:'calendar',reportHistory:'history'})){const b=$(id);if(!b)continue;b.textContent=b.textContent.replace(/^[☰↪↻]\s*/,'');b.prepend(iconNode(ico))}
+for(const [id,ico] of Object.entries({menuToggle:'menu',sair:'exit',refresh:'refresh',pedido:'plus',pdfPedido:'pdf',copyRoute:'copy',printRoute:'pdf',xlsx:'chart',pdfHistory:'pdf',todayWeek:'calendar',reportHistory:'history',reportPdf:'pdf',reportClear:'refresh'})){const b=$(id);if(!b)continue;b.textContent=b.textContent.replace(/^[☰↪↻]\s*/,'');b.prepend(iconNode(ico))}
 // PDF A4 nativo: fonte padrão PDF (WinAnsi, com acentos em português), paginação e logo JPEG.
 // O arquivo é produzido localmente, exclusivamente a partir do pedido persistido selecionado.
 const enc=new TextEncoder();
@@ -194,6 +218,42 @@ async function makeHistoryPdf({rows,period,unit}){
  start();rect(M,y,R-M,52,'0.90 0.95 0.96');txt(M+12,y+17,'LANÇAMENTOS NO PERÍODO',10,true,teal);txt(M+12,y+39,String(rows.length),19,true,navy);txt(M+260,y+17,'UNIDADES COM MOVIMENTAÇÕES',10,true,teal);txt(M+260,y+39,String(new Set(rows.map(h=>h.unidade).filter(Boolean)).size),19,true,navy);y+=68;tableHead();
  for(const [idx,k] of keys.entries()){const g=grouped.get(k),ls=wrap(labels[k]||k,R-M-182),height=Math.max(26,ls.length*13+11);if(y+height>H-100){pages.push(ops);start();tableHead()}if(idx%2===0)rect(M,y,R-M,height,'0.95 0.97 0.98');ls.forEach((l,j)=>txt(M+10,y+16+j*13,l,10));txt(R-140,y+16,String(g.n),10);txt(R-54,y+16,k==='cadastro'?'—':String(g.q),10,true);y+=height;line(y);}
  if(y+84>H-65){pages.push(ops);start();}y+=23;txt(M,y,'Lançamentos: quantidade de vezes que a operação apareceu no histórico.',9,false,muted);y+=14;txt(M,y,'Total de botijões: soma das quantidades informadas nessa operação.',9,false,muted);y+=14;txt(M,y,'Observação: essas quantidades não representam o estoque atual.',9,false,muted);pages.push(ops);
+ const objects=[null,null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+ const stream=(content,attrs='')=>{const b=typeof content==='string'?enc.encode(content):content;return [enc.encode(`<< /Length ${b.length} ${attrs} >>\nstream\n`),b,enc.encode('\nendstream')]};
+ let logoId=0;if(logo){objects.push(stream(logo.bytes,`/Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`));logoId=objects.length;}
+ const refs=[];for(let i=0;i<pages.length;i++){ops=pages[i];line(H-54);txt(M,H-37,'SIGÁS • Secretaria Municipal de Educação',9,false,muted);txt(R-75,H-37,`Página ${i+1} de ${pages.length}`,9,false,muted);objects.push(stream(ops.join('\n')));const cid=objects.length;objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> ${logoId?`/XObject << /Logo ${logoId} 0 R >>`:''} >> /Contents ${cid} 0 R >>`);refs.push(objects.length+' 0 R');}
+ objects[0]='<< /Type /Catalog /Pages 2 0 R >>';objects[1]=`<< /Type /Pages /Kids [${refs.join(' ')}] /Count ${refs.length} >>`;
+ const parts=[];let len=0;const add=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);len+=b.length};add('%PDF-1.4\n');const offsets=[0];objects.forEach((obj,i)=>{offsets.push(len);add(`${i+1} 0 obj\n`);if(Array.isArray(obj))obj.forEach(add);else add(obj);add('\nendobj\n')});const xref=len;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(const o of offsets.slice(1))add(`${String(o).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'});
+}
+
+async function makeManagerPdf({data,period,filter}){
+ const logo=await logoPdf(),W=595.28,H=841.89,M=42,R=W-M;
+ const navy='0.09 0.24 0.39',teal='0.09 0.43 0.54',muted='0.32 0.39 0.45',ink='0.13 0.21 0.28';
+ const pages=[];let ops=[],y=0;
+ const txt=(x,t,s,size=11,bold=false,color=ink)=>ops.push(`BT /${bold?'F2':'F1'} ${size} Tf ${color} rg 1 0 0 1 ${x.toFixed(2)} ${(H-t).toFixed(2)} Tm ${pdfHex(s)} Tj ET`);
+ const rect=(x,t,w,h,c)=>ops.push(`${c} rg ${x} ${(H-t-h).toFixed(2)} ${w.toFixed(2)} ${h} re f`);
+ const line=t=>rect(M,t,R-M,.65,'0.82 0.86 0.90');
+ const rgb=hex=>[1,3,5].map(i=>(parseInt(hex.slice(i,i+2),16)/255).toFixed(3)).join(' ');
+ const measure=document.createElement('canvas').getContext('2d');measure.font='10px Arial';
+ function wrap(s,max=R-M-12){const out=[];let l='';for(const c of String(s)){if(l&&measure.measureText(l+c).width>max){out.push(l);l=''}l+=c}if(l)out.push(l);return out.length?out:['—']}
+ function start(){ops=[];if(logo){const w=140,h=Math.min(54,w*logo.h/logo.w),aw=h*logo.w/logo.h;ops.push(`q ${aw.toFixed(2)} 0 0 ${h.toFixed(2)} ${M} ${(H-42-h).toFixed(2)} cm /Logo Do Q`)}else txt(M,65,'SME',24,true,navy);txt(210,53,'SIGÁS',21,true,navy);txt(210,70,'Secretaria Municipal de Educação',11,true);txt(210,86,'João Câmara/RN',10,false,muted);rect(M,108,R-M,3,teal);txt(M,139,'RELATÓRIO GERENCIAL',19,true,navy);y=159;for(const s of ['Período: '+period,'Filtros: '+filter,'Gerado em: '+fmt(new Date())])for(const l of wrap(s)){txt(M,y,l,10,false,muted);y+=13}y+=10;}
+ const next=()=>{pages.push(ops);start()};
+ const heading=(t)=>{txt(M,y,t,13,true,navy);y+=19};
+ const items=data.ops.filter(o=>o.n),qty=k=>data.ops.find(o=>o.key===k)?.q||0;
+ start();rect(M,y,R-M,47,'0.90 0.95 0.96');const kpis=[['Consumidos',qty('consumo')],['Solicitados',qty('pedido')],['Trocados',qty('troca')],['Recebidos',qty('confirmar')]];kpis.forEach(([t,v],i)=>{const x=M+10+i*(R-M)/4;txt(x,y+15,t,10,true,teal);txt(x,y+35,String(v),18,true,navy)});y+=68;
+ heading('Distribuição das operações — percentual de lançamentos');
+ txt(M,y,'Total de lançamentos: '+data.total+'  |  Unidades com movimentações: '+data.units,10,false,muted);y+=12;
+ const cy=y+70,cx=M+75,r=65;let offset=-Math.PI/2;
+ items.forEach((o,i)=>{const angle=2*Math.PI*o.n/data.total;const points=[];const steps=Math.max(2,Math.ceil(angle*28));for(let j=0;j<=steps;j++){const a=offset+angle*j/steps;points.push(`${(cx+r*Math.cos(a)).toFixed(2)} ${(H-cy-r*Math.sin(a)).toFixed(2)} l`)}ops.push(`${rgb(o.color)} rg ${cx} ${(H-cy).toFixed(2)} m ${points.join(' ')} h f`);offset+=angle;rect(M+160,y+7+i*15,8,8,rgb(o.color));txt(M+173,y+14+i*15,o.label,9);txt(R-75,y+14+i*15,(100*o.n/data.total).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%',9,true)});y+=151;
+ heading('Quantidade de botijões por operação');const sorted=[...items].sort((a,b)=>b.q-a.q),max=Math.max(1,...sorted.map(o=>o.q));
+ function barRow(o,max){const ls=wrap(o.label,260);const h=ls.length*12+17;ls.forEach((l,i)=>txt(M,y+10+i*12,l,10));const top=y+ls.length*12+2;rect(M,top,R-M-45,9,'0.91 0.94 0.96');rect(M,top,(R-M-45)*o.q/max,9,rgb(o.color||'#237da1'));txt(R-35,top+9,String(o.q),10,true);y+=h;}
+ for(const o of sorted){if(y+35>H-92){next();heading('Quantidade de botijões por operação (continuação)')}barRow(o,max)}
+ if(y+34>H-70)next();txt(M,y+12,'As etapas são distintas: não some as quantidades como estoque.',9,false,muted);y+=28;
+ if(data.schools.length||data.months.length){next();heading('Consumo por escola');if(!data.schools.length){txt(M,y,'Nenhum consumo escolar registrado.',10,false,muted);y+=20}const maxSchool=Math.max(1,...data.schools.map(o=>o.q));for(const o of data.schools){const h=wrap(o.label,260).length*12+17;if(y+h>H-80){next();heading('Consumo por escola (continuação)')}barRow(o,maxSchool)}
+ if(y+200>H-80)next();heading('Evolução mensal do consumo');txt(M,y,'Meses com consumo registrado.',10,false,muted);y+=16;
+ const maxMonth=Math.max(1,...data.months.map(o=>o.q));for(let i=0;i<data.months.length;i+=10){const a=data.months.slice(i,i+10);if(y+170>H-80){next();heading('Evolução mensal do consumo (continuação)')}const x0=M+18,x1=R-18,bottom=y+117,points=a.map((o,j)=>[a.length===1?(x0+x1)/2:x0+(x1-x0)*j/(a.length-1),bottom-100*o.q/maxMonth]);rect(M,bottom,R-M,.6,'0.82 0.86 0.90');if(points.length>1)ops.push(`${teal} RG 1.5 w ${points.map(([x,t],j)=>`${x.toFixed(2)} ${(H-t).toFixed(2)} ${j?'l':'m'}`).join(' ')} S`);points.forEach(([x,t],j)=>{rect(x-2,t-2,4,4,teal);txt(x-5,t-7,String(a[j].q),9,true);txt(x-17,bottom+13,a[j].label,8)});y+=150;}
+ }
+ pages.push(ops);
  const objects=[null,null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
  const stream=(content,attrs='')=>{const b=typeof content==='string'?enc.encode(content):content;return [enc.encode(`<< /Length ${b.length} ${attrs} >>\nstream\n`),b,enc.encode('\nendstream')]};
  let logoId=0;if(logo){objects.push(stream(logo.bytes,`/Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`));logoId=objects.length;}
