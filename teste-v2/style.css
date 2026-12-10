@@ -10,3 +10,32 @@
 #msgClose{flex:0 0 auto;width:34px;height:34px;padding:0;background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;font-size:24px;line-height:1;}
 #msgClose:hover{background:#0000000b;}
 @media(max-width:680px){#msg.toast{right:10px;top:76px;max-width:calc(100vw - 20px);}}
+
+/* 2.3: estoque compacto e uma ação por vez */
+.compact-stock{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px;gap:10px}.compact-stock .estoque-item{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}.compact-stock .estoque-item strong{margin:0;font-size:26px}.compact-stock .estoque-label{font-size:13px}.stock-details{margin:0 0 16px;padding:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));column-gap:20px;row-gap:8px;border-bottom:1px solid var(--line)}.stock-detail{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.stock-detail dt{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}.stock-detail .ui-icon{width:17px;height:17px}.stock-detail dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.movement-form h4{margin:0 0 10px}.movement-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(95px,.65fr) auto;gap:12px;align-items:end}.movement-submit{min-height:42px;display:flex;align-items:center;justify-content:center;gap:6px}.movement-submit>.ui-icon{margin:0}.movement-note{font-size:12px;color:var(--muted);margin:9px 0 0}.movement-fields select:disabled,.movement-fields input:disabled{background:#f2f5f8;color:#68798a;cursor:not-allowed}@media(max-width:780px){.movement-fields{grid-template-columns:1fr 1fr}.movement-fields label:first-child{grid-column:1/-1}.stock-details{grid-template-columns:1fr 1fr}.compact-stock .estoque-item{align-items:flex-start;flex-direction:column}}@media(max-width:420px){.stock-details{grid-template-columns:1fr}}
+
+/* SIGÁS 2.5 — acesso institucional */
+body.signed-out{background:#f7f8fa;color:#12346a;min-height:100vh}
+body.signed-out .top{display:none}
+body.signed-out #msg.toast{top:16px}
+.login{max-width:640px;width:100%;margin:0 auto;padding:clamp(25px,5vh,52px) 26px 24px;background:transparent;border:0;border-radius:0;text-align:center}
+.login-brand{margin-bottom:clamp(24px,4vh,36px)}
+.login .login-emblem{width:184px;height:auto;display:block;margin:0 auto 0}
+.login-wordmark{font-size:clamp(44px,6vw,58px);font-weight:850;letter-spacing:-.035em;line-height:1.03;color:#092e68}
+.login-brand p{font-size:clamp(13px,2.5vw,17px);font-weight:700;color:#12346a;margin:5px 0 0}
+.login h1{font-size:36px;font-weight:750;margin:0 0 3px;line-height:1.2;color:#092e68}
+.login .login-intro{color:#617286;font-size:15px;margin:0 0 22px}
+.login form{gap:15px;text-align:left}
+.login form label{font-size:14px;font-weight:650;color:#12346a;gap:6px}
+.login-field{display:flex;align-items:center;gap:10px;min-height:48px;border:1px solid #c8d1de;border-radius:9px;padding:0 13px;background:#fff;color:#748397}
+.login-field>svg,.login-field button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.login-field input{background:transparent;border:0;outline:none;padding:12px 0;border-radius:0;font-size:15px;min-width:0;flex:1}
+.login-field input:focus-visible{outline:none}.login-field:focus-within{border-color:#187a95;box-shadow:0 0 0 3px #187a9522}
+.login-field button{display:grid;place-items:center;padding:6px;background:transparent;color:#617286;border:0;flex:none}
+.login-field svg [hidden]{display:none!important}
+.login-help{justify-self:center;color:#1266a3;background:transparent;border:0;padding:5px 10px;font-size:14px}
+.login-help:hover{text-decoration:underline}
+.login-help-note{margin:0;padding:10px 13px;border-radius:7px;background:#e7f2f7;color:#234a67;font-size:13px;line-height:1.5}
+.login #entrar:not(:disabled){background:#087f91;color:#fff}.login #entrar{min-height:48px;font-size:17px;border-radius:9px;margin-top:3px}
+.login-footer{margin:24px auto 0;color:#64748b;font-size:12px}.login .login-footer img{width:134px;height:auto;margin:0 auto 9px}.login-footer p{margin:0}
+@media(max-width:480px){.login{padding:24px 20px}.login .login-emblem{width:145px}.login h1{font-size:30px}.login-brand{margin-bottom:24px}}
